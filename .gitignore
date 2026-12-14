@@ -8,6 +8,11 @@
 *.apk
 *.aab
 
+# Release signing keystores (NEVER commit to Git!)
+keystore/
+*.keystore
+*.jks
+
 # Android Gradle Template generated & large engine AAR binaries
 android/build/.gradle/
 android/build/build/
