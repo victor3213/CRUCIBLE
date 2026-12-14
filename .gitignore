@@ -1,0 +1,20 @@
+# Godot 4
+.godot/
+*.translation
+*.import
+
+# Build artifacts & APKs (exceed GitHub 100MB limit)
+build/
+*.apk
+*.aab
+
+# Android Gradle Template generated & large engine AAR binaries
+android/build/.gradle/
+android/build/build/
+android/build/libs/
+android/build/assetPackInstallTime/build/
+android/build/local.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
