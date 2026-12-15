@@ -24,7 +24,9 @@ import java.util.Set;
 public class CrucibleAdMobPlugin extends GodotPlugin {
     private static final String TAG = "CrucibleAdMob";
     private RewardedAd rewardedAd = null;
-    private boolean initialized = false;
+    private boolean initializing = false;
+    private boolean sdkReady = false;
+    private String pendingLoadUnitId = null;
 
     public CrucibleAdMobPlugin(Godot godot) {
         super(godot);
@@ -50,14 +52,22 @@ public class CrucibleAdMobPlugin extends GodotPlugin {
     @UsedByGodot
     public void initialize() {
         Activity activity = getActivity();
-        if (activity == null || initialized) {
+        if (activity == null || sdkReady || initializing) {
             return;
         }
-        initialized = true;
+        initializing = true;
+        Log.i(TAG, "Starting Google Mobile Ads SDK initialization...");
         activity.runOnUiThread(() -> {
-            MobileAds.initialize(activity, initializationStatus ->
-                Log.i(TAG, "Google Mobile Ads SDK initialized")
-            );
+            MobileAds.initialize(activity, initializationStatus -> {
+                sdkReady = true;
+                initializing = false;
+                Log.i(TAG, "Google Mobile Ads SDK initialized!");
+                if (pendingLoadUnitId != null) {
+                    String unitId = pendingLoadUnitId;
+                    pendingLoadUnitId = null;
+                    load_rewarded_ad(unitId);
+                }
+            });
         });
     }
 
@@ -65,23 +75,34 @@ public class CrucibleAdMobPlugin extends GodotPlugin {
     public void load_rewarded_ad(final String adUnitId) {
         Activity activity = getActivity();
         if (activity == null) {
+            emitSignal("on_rewarded_ad_failed_to_load", "Activity null");
             return;
         }
+        if (!sdkReady) {
+            pendingLoadUnitId = adUnitId;
+            if (!initializing) {
+                initialize();
+            }
+            Log.i(TAG, "SDK not ready yet — queued load for " + adUnitId);
+            return;
+        }
+        Log.i(TAG, "Loading RewardedAd: " + adUnitId);
         activity.runOnUiThread(() -> {
             AdRequest adRequest = new AdRequest.Builder().build();
             RewardedAd.load(activity, adUnitId, adRequest, new RewardedAdLoadCallback() {
                 @Override
                 public void onAdLoaded(@NonNull RewardedAd ad) {
                     rewardedAd = ad;
-                    Log.i(TAG, "Rewarded ad loaded");
+                    Log.i(TAG, "RewardedAd LOADED successfully!");
                     emitSignal("on_rewarded_ad_loaded");
                 }
 
                 @Override
                 public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
                     rewardedAd = null;
-                    Log.w(TAG, "Rewarded ad failed to load: " + loadAdError.getMessage());
-                    emitSignal("on_rewarded_ad_failed_to_load", loadAdError.getMessage());
+                    String msg = "Code " + loadAdError.getCode() + ": " + loadAdError.getMessage();
+                    Log.w(TAG, "RewardedAd FAILED to load: " + msg);
+                    emitSignal("on_rewarded_ad_failed_to_load", msg);
                 }
             });
         });
@@ -96,6 +117,7 @@ public class CrucibleAdMobPlugin extends GodotPlugin {
         }
         activity.runOnUiThread(() -> {
             if (rewardedAd == null) {
+                Log.w(TAG, "show_rewarded_ad called but rewardedAd is null");
                 emitSignal("on_rewarded_ad_closed");
                 return;
             }
@@ -105,17 +127,18 @@ public class CrucibleAdMobPlugin extends GodotPlugin {
             adToShow.setFullScreenContentCallback(new FullScreenContentCallback() {
                 @Override
                 public void onAdDismissedFullScreenContent() {
-                    Log.i(TAG, "Rewarded ad dismissed");
+                    Log.i(TAG, "RewardedAd dismissed");
                     emitSignal("on_rewarded_ad_closed");
                 }
 
                 @Override
                 public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
-                    Log.w(TAG, "Rewarded ad failed to show: " + adError.getMessage());
+                    Log.w(TAG, "RewardedAd failed to show: " + adError.getMessage());
                     emitSignal("on_rewarded_ad_closed");
                 }
             });
 
+            Log.i(TAG, "Showing RewardedAd now...");
             adToShow.show(activity, rewardItem -> {
                 Log.i(TAG, "User earned reward: " + rewardItem.getType() + " x" + rewardItem.getAmount());
                 emitSignal("on_user_earned_reward", rewardItem.getType(), rewardItem.getAmount());

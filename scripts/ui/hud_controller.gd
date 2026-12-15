@@ -87,6 +87,7 @@ func _ready() -> void:
 	_build_catalyst_overlay()
 	_build_gameover_overlay()
 	_build_test_ad_overlay()
+	_build_top_toast()
 
 
 func _make_panel_style(bg: Color, border: Color, radius: int = 18, border_w: int = 2) -> StyleBoxFlat:
@@ -322,22 +323,6 @@ func _build_hud() -> void:
 	_tutorial_label.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
 	_tutorial_banner.add_child(_tutorial_label)
 	top_vbox.add_child(_tutorial_banner)
-
-	# Toast celebrare Descoperire Material / Contract Complet
-	_toast_panel = PanelContainer.new()
-	_toast_panel.visible = false
-	_toast_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_toast_panel.offset_left = 72
-	_toast_panel.offset_right = -72
-	_toast_panel.offset_top = 420
-	_toast_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.14, 0.10, 0.04, 0.95), Color(1.0, 0.82, 0.30), 20, 3))
-	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_label = Label.new()
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 28)
-	_toast_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62))
-	_toast_panel.add_child(_toast_label)
-	_hud_root.add_child(_toast_panel)
 
 	# --- BOTTOM ONE-HANDED ACTION BAR ---
 	var bot_margin := MarginContainer.new()
@@ -760,6 +745,32 @@ func show_test_ad_overlay(ad_unit_id: String) -> void:
 	_test_ad_timer_lbl.text = "Recompensa se deblochează în 5s..."
 	_test_ad_unit_lbl.text = "Unit ID: %s\n(Simulare locală până la instalarea pluginului Gradle AdMob)" % ad_unit_id
 	_test_ad_overlay.visible = true
+
+
+func _build_top_toast() -> void:
+	# Adăugat ultimul în CanvasLayer ca să apară mereu DEASUPRA Game Over și a oricărui overlay!
+	_toast_panel = PanelContainer.new()
+	_toast_panel.visible = false
+	_toast_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_toast_panel.offset_left = 64
+	_toast_panel.offset_right = -64
+	_toast_panel.offset_top = 120
+	_toast_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.14, 0.10, 0.04, 0.96), Color(1.0, 0.82, 0.30), 20, 3))
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label = Label.new()
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.add_theme_font_size_override("font_size", 26)
+	_toast_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62))
+	_toast_panel.add_child(_toast_label)
+	add_child(_toast_panel)
+
+
+func set_revive_ad_loading(is_loading: bool) -> void:
+	if _revive_ad_btn == null:
+		return
+	_revive_ad_btn.disabled = is_loading
+	_revive_ad_btn.text = "⏳ SE ÎNCARCĂ RECLAMA GOOGLE..." if is_loading else "▶  CONTINUĂ (RECLAMĂ GOOGLE)"
 
 
 func populate_codex(state: GameState) -> void:

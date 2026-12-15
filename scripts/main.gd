@@ -51,6 +51,7 @@ func _ready() -> void:
 
 	_ads.test_ad_requested.connect(func(unit_id: String) -> void: _hud.show_test_ad_overlay(unit_id))
 	_ads.ad_status_message.connect(func(msg: String) -> void: _hud.show_toast(msg, Color(0.45, 0.74, 1.0)))
+	_ads.ad_loading_changed.connect(func(loading: bool) -> void: _hud.set_revive_ad_loading(loading))
 	_ads.rewarded_ad_completed.connect(_on_rewarded_ad_completed)
 
 	_apply_runtime_settings()
